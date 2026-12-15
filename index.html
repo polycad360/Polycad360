@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PolyCAD 360 &amp; PolyRobotik | Jurajdo</title>
-    <meta name="description" content="Oficiální stránky bezplatných aplikací PolyCAD 360 pro 3D tisk a PolyRobotik pro návrh a řízení 3D tištěných robotických ramen.">
+    <title>PolyCAD 360 &amp; PolyRobotik – 3D CAD a robotika pro 3D tisk | Jurajdo</title>
+    <meta name="description" content="Oficiální prezentace aplikací PolyCAD 360 (Android & Windows) a PolyRobotik (Windows PC & Android) od vývojáře Jurajdo. Návody, stažení a dobrovolná podpora.">
 
-    <!-- Google Fonts -->
+    <!-- Google Fonts: Inter & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -26,308 +26,1348 @@
         }
     </script>
 
+    <!-- Knihovna qrcodejs pro spolehlivé lokální generování českých QR plateb (SPAYD) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
     <style>
-        .bg-grid {
-            background-color: #080e1a;
+        body {
+            background-color: #0b0f19;
+            color: #f8fafc;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* Technická blueprint/CAD mřížka */
+        .cad-grid-cyan {
+            background-size: 38px 38px;
             background-image:
-                linear-gradient(to right, rgba(56, 189, 248, 0.05) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(56, 189, 248, 0.05) 1px, transparent 1px);
-            background-size: 32px 32px;
+                linear-gradient(to right, rgba(6, 182, 212, 0.07) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(6, 182, 212, 0.07) 1px, transparent 1px);
+            mask-image: radial-gradient(ellipse 85% 70% at 50% 35%, #000 45%, transparent 100%);
+            -webkit-mask-image: radial-gradient(ellipse 85% 70% at 50% 35%, #000 45%, transparent 100%);
+        }
+
+        .cad-grid-amber {
+            background-size: 38px 38px;
+            background-image:
+                linear-gradient(to right, rgba(245, 158, 11, 0.06) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(245, 158, 11, 0.06) 1px, transparent 1px);
+            mask-image: radial-gradient(ellipse 85% 70% at 50% 50%, #000 40%, transparent 100%);
+            -webkit-mask-image: radial-gradient(ellipse 85% 70% at 50% 50%, #000 40%, transparent 100%);
+        }
+
+        /* Glassmorphism karty */
+        .glass-card {
+            background: rgba(20, 27, 43, 0.76);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+
+        /* Interaktivní 3D canvas */
+        #cadCanvas {
+            cursor: grab;
+            touch-action: none;
+        }
+        #cadCanvas:active {
+            cursor: grabbing;
+        }
+
+        /* Zarovnání QR kódu */
+        #qrCodeContainer img,
+        #qrCodeContainer canvas {
+            margin: 0 auto;
+            display: block;
+            border-radius: 0.375rem;
+        }
+
+        /* Posuvníky pro simulátor robotického ramene */
+        input[type="range"].robot-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            background: #1e293b;
+            height: 6px;
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"].robot-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #f59e0b;
+            cursor: pointer;
+            border: 2px solid #0b0f19;
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
+        }
+        input[type="range"].robot-slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #f59e0b;
+            cursor: pointer;
+            border: 2px solid #0b0f19;
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
+        }
+
+        /* Animace šipky v akordeonu */
+        .accordion-icon {
+            transition: transform 0.25s ease;
+        }
+        .accordion-btn[aria-expanded="true"] .accordion-icon {
+            transform: rotate(180deg);
         }
     </style>
 </head>
-<body class="bg-grid text-slate-200 font-sans antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+<body class="antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
 
-    <!-- Navigace -->
-    <header class="sticky top-0 z-50 border-b border-slate-800/80 bg-[#080e1a]/90 backdrop-blur-md">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-            <a href="#" class="flex items-center gap-3 group">
-                <div class="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 group-hover:border-cyan-400 transition">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
-                        <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
-                        <line x1="12" y1="22.08" x2="12" y2="12"/>
-                    </svg>
-                </div>
-                <div class="leading-tight">
-                    <div class="font-bold text-base tracking-tight">
-                        <span class="text-white">Jurajdo</span>
-                        <span class="text-slate-500 mx-1">/</span>
-                        <span class="text-cyan-400">PolyCAD 360</span>
+    <!-- Toast notifikace (náhrada za alert) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none max-w-[90vw]">
+        <div class="bg-slate-900/95 border border-cyan-500/40 text-slate-100 px-5 py-3.5 rounded-xl shadow-2xl flex items-center gap-3 backdrop-blur-md">
+            <svg class="w-5 h-5 text-cyan-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <span id="toastMessage" class="text-sm font-medium">Oznámení</span>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         1. STICKY HEADER & NAVIGACE
+         ===================================================================== -->
+    <header class="sticky top-0 z-40 bg-[#0b0f19]/85 backdrop-blur-md border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Brand logo -->
+                <a href="#polycad" class="flex items-center gap-3 group min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500/20 to-amber-500/20 border border-cyan-500/30 flex items-center justify-center shrink-0 group-hover:border-cyan-400/60 transition-colors">
+                        <svg class="w-5 h-5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 2L3 7v10l9 5 9-5V7l-9-5z"></path>
+                            <path d="M3 7l9 5 9-5"></path>
+                            <path d="M12 22V12"></path>
+                        </svg>
                     </div>
-                    <div class="font-mono text-[11px] tracking-wider text-amber-400 uppercase">&amp; PolyRobotik</div>
-                </div>
-            </a>
+                    <div class="leading-tight truncate">
+                        <span class="text-sm sm:text-base font-bold tracking-tight text-white block truncate">
+                            Jurajdo <span class="text-slate-500 font-normal">/</span> <span class="text-cyan-400">PolyCAD 360</span>
+                        </span>
+                        <span class="text-[10px] font-mono text-amber-400/90 uppercase tracking-wider block">&amp; PolyRobotik</span>
+                    </div>
+                </a>
 
-            <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-300">
-                <a href="#polycad" class="hover:text-cyan-400 transition">PolyCAD 360</a>
-                <a href="#polyrobotik" class="hover:text-amber-400 transition">PolyRobotik</a>
-                <a href="#podpora" class="hover:text-amber-300 transition">Podpořit vývoj</a>
-                <a href="privacy.html" class="hover:text-white transition">Soukromí</a>
-                <a href="#kontakt" class="px-4 py-2 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 hover:bg-cyan-500/25 transition">Kontakt</a>
-            </nav>
+                <!-- Desktop navigace -->
+                <nav class="hidden lg:flex items-center gap-7">
+                    <a href="#polycad" class="text-sm font-medium text-slate-300 hover:text-cyan-400 transition-colors">PolyCAD 360</a>
+                    <a href="#polyrobotik" class="text-sm font-medium text-slate-300 hover:text-amber-400 transition-colors">PolyRobotik</a>
+                    <a href="#navody" class="text-sm font-medium text-slate-300 hover:text-white transition-colors">Návody</a>
+                    <a href="#podpora" class="text-sm font-medium text-slate-300 hover:text-cyan-400 transition-colors">Podpora projektu</a>
+                    <a href="#kontakt" class="text-sm font-medium text-slate-300 hover:text-white transition-colors">Kontakt</a>
+                    <a href="#podpora" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-950 bg-gradient-to-r from-cyan-400 to-sky-400 hover:from-cyan-300 hover:to-sky-300 shadow-lg shadow-cyan-500/20 transition-all">
+                        Podpořit vývoj
+                    </a>
+                </nav>
 
-            <button id="menuBtn" aria-label="Otevřít menu" class="md:hidden p-2 rounded-lg text-slate-300 hover:bg-slate-800 transition">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
-                </svg>
-            </button>
+                <!-- Mobilní hamburger -->
+                <button id="mobileMenuBtn" type="button" aria-label="Otevřít menu" aria-expanded="false" class="lg:hidden p-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/80 transition-colors">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                </button>
+            </div>
         </div>
 
-        <div id="mobileMenu" class="hidden md:hidden border-t border-slate-800 bg-[#0b1324] px-4 py-4 space-y-3 text-sm font-medium">
-            <a href="#polycad" class="block py-2 text-slate-200 hover:text-cyan-400">PolyCAD 360</a>
-            <a href="#polyrobotik" class="block py-2 text-slate-200 hover:text-amber-400">PolyRobotik</a>
-            <a href="#podpora" class="block py-2 text-amber-300 hover:text-amber-200">Podpořit vývoj</a>
-            <a href="privacy.html" class="block py-2 text-slate-300 hover:text-white">Zásady ochrany soukromí</a>
-            <a href="#kontakt" class="block py-2 text-cyan-400">Kontakt</a>
+        <!-- Mobilní rozbalovací menu -->
+        <div id="mobileMenu" class="hidden lg:hidden bg-[#0b0f19] border-b border-slate-800 px-4 pt-2 pb-5 space-y-1.5">
+            <a href="#polycad" class="mobile-link block px-3.5 py-2.5 rounded-xl text-base font-medium text-slate-200 hover:bg-slate-800/80 hover:text-cyan-400">PolyCAD 360</a>
+            <a href="#polyrobotik" class="mobile-link block px-3.5 py-2.5 rounded-xl text-base font-medium text-slate-200 hover:bg-slate-800/80 hover:text-amber-400">PolyRobotik</a>
+            <a href="#navody" class="mobile-link block px-3.5 py-2.5 rounded-xl text-base font-medium text-slate-200 hover:bg-slate-800/80">Návody</a>
+            <a href="#podpora" class="mobile-link block px-3.5 py-2.5 rounded-xl text-base font-semibold text-cyan-400 bg-cyan-500/10 border border-cyan-500/25">Podpora projektu</a>
+            <a href="#kontakt" class="mobile-link block px-3.5 py-2.5 rounded-xl text-base font-medium text-slate-200 hover:bg-slate-800/80">Kontakt</a>
         </div>
     </header>
 
-    <!-- Hero -->
-    <section class="relative pt-16 pb-20 sm:pt-24 sm:pb-28 px-4 sm:px-6">
-        <div class="max-w-5xl mx-auto text-center">
-            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 font-mono text-xs mb-6">
-                <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
-                100% ZDARMA PRO MAKERY &amp; 3D TISK
-            </div>
-            <h1 class="text-4xl sm:text-6xl font-extrabold tracking-tight text-white leading-tight">
-                Navrhuj přesné díly.<br>
-                <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-amber-400">Rozhýbej vlastní roboty.</span>
-            </h1>
-            <p class="mt-6 text-base sm:text-lg text-slate-400 max-w-2xl mx-auto leading-relaxed">
-                Praktické nástroje bez zbytečného balastu a zcela zdarma. <strong class="text-slate-200">PolyCAD 360</strong> pro rychlé 3D modelování dílů na tisk a <strong class="text-slate-200">PolyRobotik</strong> pro návrh a řízení 3D tištěných robotických ramen.
-            </p>
-            <div class="mt-9 flex flex-col sm:flex-row items-center justify-center gap-4">
-                <a href="#polycad" class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm transition shadow-lg shadow-cyan-500/20">
-                    Prozkoumat PolyCAD 360
-                </a>
-                <a href="#podpora" class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 font-semibold text-sm transition">
-                    Dobrovolně podpořit vývoj
-                </a>
-            </div>
-        </div>
-    </section>
+    <main>
+        <!-- =================================================================
+             2. HERO SEKCE – POLYCAD 360 (CYAN AKCENT)
+             ================================================================= -->
+        <section id="polycad" class="relative overflow-hidden pt-12 pb-20 lg:pt-20 lg:pb-24">
+            <div class="absolute inset-0 cad-grid-cyan pointer-events-none"></div>
+            <div class="absolute top-20 left-1/2 -translate-x-1/2 w-[520px] h-[300px] bg-cyan-500/10 blur-[120px] rounded-full pointer-events-none"></div>
 
-    <!-- PolyCAD 360 -->
-    <section id="polycad" class="py-16 sm:py-20 px-4 sm:px-6 border-t border-slate-800/70">
-        <div class="max-w-6xl mx-auto">
-            <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-                <div>
-                    <span class="font-mono text-xs uppercase tracking-widest text-cyan-400">Android &amp; Windows • Zdarma</span>
-                    <h2 class="mt-2 text-3xl sm:text-4xl font-bold text-white">PolyCAD 360 – 3D CAD for Print</h2>
-                    <p class="mt-3 text-slate-400 max-w-2xl">
-                        Čisté pracovní prostředí na celou obrazovku s výsuvnými panely, postavené přímo pro potřeby 3D tisku a technického modelování.
-                    </p>
-                </div>
-                <!-- Odkazy na obchody (nahraď # svými odkazy) -->
-                <div class="flex flex-wrap gap-3">
-                    <a href="#" target="_blank" rel="noopener" class="px-4 py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/35 font-mono text-xs font-semibold text-cyan-300 transition">
-                        Google Play &rarr;
-                    </a>
-                    <a href="#" target="_blank" rel="noopener" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 font-mono text-xs font-semibold text-white transition">
-                        Microsoft Store &rarr;
-                    </a>
-                </div>
-            </div>
+            <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+                    <!-- Levá část: Text a 3 odlišná akční tlačítka -->
+                    <div class="lg:col-span-6 text-center lg:text-left">
+                        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-xs font-mono font-semibold text-cyan-300 uppercase tracking-wide mb-6">
+                            <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+                            ANDROID &amp; WINDOWS • 3D CAD PRO 3D TISK
+                        </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                <div class="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-cyan-500/40 transition">
-                    <div class="w-11 h-11 rounded-xl bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-center text-cyan-400 mb-5">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
-                            <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
-                            <line x1="12" y1="22.08" x2="12" y2="12"/>
-                        </svg>
+                        <h1 class="text-3xl sm:text-5xl lg:text-[3.25rem] font-extrabold tracking-tight text-white leading-tight mb-5">
+                            Navrhujte 3D modely kdekoli. <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-sky-400">Bez složitostí.</span>
+                        </h1>
+
+                        <p class="text-base sm:text-lg text-slate-300 leading-relaxed mb-8 max-w-xl mx-auto lg:mx-0">
+                            Parametrický 3D CAD navržený přímo pro 3D tisk. Modelujte součástky, ozubená kola i zakřivené otvory a exportujte čistou geometrii do <span class="font-mono text-cyan-300">STL</span> a <span class="font-mono text-cyan-300">STEP</span> – zdarma a bez reklam na Androidu i Windows.
+                        </p>
+
+                        <!-- PŘESNĚ 3 ODLIŠNÁ TLAČÍTKA: Google Play, Microsoft Store, Návody -->
+                        <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-center lg:justify-start gap-3">
+                            <!-- 1. Primární tlačítko: Google Play (Android) -->
+                            <a id="btn-polycad-play" href="https://play.google.com/store/apps/details?id=cz.neubauer.polycad360" target="_blank" rel="noopener noreferrer" class="px-5 py-3.5 rounded-xl font-semibold text-slate-950 bg-gradient-to-r from-cyan-400 to-sky-400 hover:from-cyan-300 hover:to-sky-300 shadow-lg shadow-cyan-500/25 transition-all flex items-center justify-center gap-2.5">
+                                <svg class="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M3.609 1.814L13.792 12 3.61 22.186a1.75 1.75 0 01-.61-1.326V3.14c0-.517.224-.998.609-1.326zm10.89 10.893l2.302 2.302-10.937 6.333 8.635-8.635zm3.199-3.198l2.807 1.626a1 1 0 010 1.73l-2.808 1.626L15.206 12l2.492-2.491zM5.864 2.658L16.8 8.99l-2.302 2.302-8.634-8.634z"/>
+                                </svg>
+                                <span>Google Play (Android)</span>
+                            </a>
+
+                            <!-- 2. Sekundární tlačítko: Microsoft Store (Windows) -->
+                            <a id="btn-polycad-ms" href="https://apps.microsoft.com/store/detail/9MVVRLLD3KDB?cid=DevShareMCLPCS" target="_blank" rel="noopener noreferrer" class="px-5 py-3.5 rounded-xl font-semibold text-white bg-slate-800/90 hover:bg-slate-700 border border-sky-500/35 hover:border-sky-400 transition-all flex items-center justify-center gap-2.5">
+                                <svg class="w-4 h-4 text-sky-400 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M0 3.449L9.75 2.1v9.451H0m10.949-9.602L24 0v11.4H10.949M0 12.6h9.75v9.451L0 20.699M10.949 12.6H24V24l-12.9-1.801"/>
+                                </svg>
+                                <span>Microsoft Store (Windows)</span>
+                            </a>
+
+                            <!-- 3. Outline tlačítko: Návody -->
+                            <a href="#navody" onclick="switchGuideTab('polycad')" class="px-5 py-3.5 rounded-xl font-semibold text-cyan-300 bg-transparent hover:bg-cyan-500/10 border border-cyan-500/40 hover:border-cyan-400 transition-all flex items-center justify-center gap-2">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                                </svg>
+                                <span>Návody</span>
+                            </a>
+                        </div>
                     </div>
-                    <h3 class="text-lg font-bold text-white">Parametrické modelování</h3>
-                    <p class="mt-2.5 text-sm text-slate-400 leading-relaxed">
-                        Přesné rozměry, snadná úprava kót, kulová i válcová primitiva a okamžité přepínání jednotek <span class="font-mono text-cyan-300">mm / palce</span>.
-                    </p>
-                </div>
 
-                <div class="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-cyan-500/40 transition">
-                    <div class="w-11 h-11 rounded-xl bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-center text-cyan-400 mb-5">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                            <circle cx="12" cy="12" r="9"/>
-                            <circle cx="12" cy="12" r="3"/>
-                            <path stroke-linecap="round" d="M12 3v3m0 12v3M3 12h3m12 0h3"/>
-                        </svg>
+                    <!-- Pravá část: Interaktivní 3D Wireframe Viewport -->
+                    <div class="lg:col-span-6">
+                        <div class="glass-card rounded-2xl border border-slate-700/70 p-2 shadow-2xl">
+                            <div class="flex items-center justify-between px-4 py-2.5 border-b border-slate-800 text-xs font-mono text-slate-400">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+                                    <span>POLYCAD_360 // 3D_VIEWPORT</span>
+                                </div>
+                                <span class="text-cyan-400 font-semibold">STL / STEP</span>
+                            </div>
+
+                            <div id="canvasContainer" class="relative w-full h-[300px] sm:h-[360px] rounded-b-xl overflow-hidden bg-[#090d16]">
+                                <canvas id="cadCanvas" class="w-full h-full block"></canvas>
+                                <div class="absolute bottom-3 right-3 px-3 py-1.5 rounded-lg bg-slate-900/85 border border-slate-700/70 text-[11px] font-mono text-slate-300 pointer-events-none select-none flex items-center gap-1.5">
+                                    <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5"></path>
+                                    </svg>
+                                    Otáčejte myší nebo prstem
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                    <h3 class="text-lg font-bold text-white">Zakřivené otvory a vzory</h3>
-                    <p class="mt-2.5 text-sm text-slate-400 leading-relaxed">
-                        Přesné vytváření otvorů a pravidelných polí přímo na válcových a kulových plochách bez složitého skicování pomocných rovin.
-                    </p>
                 </div>
 
-                <div class="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-cyan-500/40 transition">
-                    <div class="w-11 h-11 rounded-xl bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-center text-cyan-400 mb-5">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                            <circle cx="12" cy="12" r="3"/>
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .66.39 1.26 1 1.51.16.07.34.1.51.1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-                        </svg>
+                <!-- 6 karet klíčových funkcí PolyCAD 360 -->
+                <div class="mt-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                    <div class="glass-card border border-slate-800 hover:border-cyan-500/40 rounded-2xl p-5 transition-all">
+                        <div class="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 mb-4">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-base font-bold text-white mb-1.5">Parametrické modelování</h3>
+                        <p class="text-sm text-slate-400 leading-relaxed">Přesné rozměry, snadná úprava kót a okamžité přepínání jednotek <span class="font-mono text-cyan-300">mm / palce</span>.</p>
                     </div>
-                    <h3 class="text-lg font-bold text-white">Převodovky a montážní díly</h3>
-                    <p class="mt-2.5 text-sm text-slate-400 leading-relaxed">
-                        Generování funkčních mechanických komponent včetně montážních desek pro planetové převodovky a krokové motory.
-                    </p>
-                </div>
 
-                <div class="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-cyan-500/40 transition">
-                    <div class="w-11 h-11 rounded-xl bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-center text-cyan-400 mb-5">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
-                        </svg>
+                    <div class="glass-card border border-slate-800 hover:border-cyan-500/40 rounded-2xl p-5 transition-all">
+                        <div class="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 mb-4">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                                <circle cx="12" cy="12" r="9"></circle>
+                                <circle cx="12" cy="12" r="3.5"></circle>
+                                <path stroke-linecap="round" d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-base font-bold text-white mb-1.5">Zakřivené otvory a vzory</h3>
+                        <p class="text-sm text-slate-400 leading-relaxed">Přesné vytváření otvorů a pravidelných vzorů přímo na válcových a kulových plochách.</p>
                     </div>
-                    <h3 class="text-lg font-bold text-white">Export STL &amp; STEP</h3>
-                    <p class="mt-2.5 text-sm text-slate-400 leading-relaxed">
-                        Přímý export čisté geometrie připravené pro slicery (STL) i pro další práci v profesionálních CAD/CAM systémech (STEP).
-                    </p>
-                </div>
 
-                <div class="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-cyan-500/40 transition">
-                    <div class="w-11 h-11 rounded-xl bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-center text-cyan-400 mb-5">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 0 0 6-6v-1.5m-6 7.5a6 6 0 0 1-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 0 1-3-3V4.5a3 3 0 1 1 6 0v8.25a3 3 0 0 1-3 3z"/>
-                        </svg>
+                    <div class="glass-card border border-slate-800 hover:border-cyan-500/40 rounded-2xl p-5 transition-all">
+                        <div class="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 mb-4">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-base font-bold text-white mb-1.5">Planetové převodovky</h3>
+                        <p class="text-sm text-slate-400 leading-relaxed">Vestavěný generátor ozubených kol, planetových převodovek a montážních desek pro 3D tisk.</p>
                     </div>
-                    <h3 class="text-lg font-bold text-white">AI příkazy pro modelování</h3>
-                    <p class="mt-2.5 text-sm text-slate-400 leading-relaxed">
-                        Vytvářej a upravuj tvary pomocí textových nebo hlasových příkazů. Rychlý způsob, jak přenést nápad do 3D scény.
-                    </p>
-                </div>
 
-                <div class="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-cyan-500/40 transition">
-                    <div class="w-11 h-11 rounded-xl bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-center text-cyan-400 mb-5">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                            <rect x="3" y="4" width="18" height="16" rx="2"/>
-                            <path stroke-linecap="round" d="M9 4v16"/>
-                        </svg>
+                    <div class="glass-card border border-slate-800 hover:border-cyan-500/40 rounded-2xl p-5 transition-all">
+                        <div class="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 mb-4">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-base font-bold text-white mb-1.5">Export do STL a STEP</h3>
+                        <p class="text-sm text-slate-400 leading-relaxed">Čistá geometrie připravená rovnou pro slicer (PrusaSlicer, Bambu Studio, Cura) i další CADy.</p>
                     </div>
-                    <h3 class="text-lg font-bold text-white">Maximální pracovní plocha</h3>
-                    <p class="mt-2.5 text-sm text-slate-400 leading-relaxed">
-                        Přehledné rozhraní bez přeplácaných lišt. Výsuvné panely a plovoucí ovládání nechávají maximum místa pro samotný 3D model.
-                    </p>
+
+                    <div class="glass-card border border-slate-800 hover:border-cyan-500/40 rounded-2xl p-5 transition-all">
+                        <div class="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 mb-4">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-base font-bold text-white mb-1.5">AI a hlasové příkazy</h3>
+                        <p class="text-sm text-slate-400 leading-relaxed">Rychlé modelování textem nebo hlasem bez zdlouhavého proklikávání složitých nabídek.</p>
+                    </div>
+
+                    <div class="glass-card border border-slate-800 hover:border-cyan-500/40 rounded-2xl p-5 transition-all">
+                        <div class="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 mb-4">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-base font-bold text-white mb-1.5">Čisté rozhraní</h3>
+                        <p class="text-sm text-slate-400 leading-relaxed">Maximální plocha pro 3D scénu, sbalitelné panely a pohodlné ovládání na mobilu i PC.</p>
+                    </div>
                 </div>
             </div>
-        </div>
-    </section>
+        </section>
 
-    <!-- PolyRobotik -->
-    <section id="polyrobotik" class="py-16 sm:py-20 px-4 sm:px-6 border-t border-slate-800/70">
-        <div class="max-w-6xl mx-auto">
-            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
-                <div>
-                    <span class="font-mono text-xs uppercase tracking-widest text-amber-400">Windows aplikace • Zdarma</span>
-                    <h2 class="mt-2 text-3xl sm:text-4xl font-bold text-white">PolyRobotik</h2>
-                    <p class="mt-3 text-slate-400 max-w-2xl">
-                        Kompletní desktopové studio pro návrh, generování 3D tištěných dílů a přesné řízení vlastních robotických ramen.
-                    </p>
+        <!-- =================================================================
+             3. DRUHÁ APLIKACE – POLYROBOTIK (AMBER / ORANGE AKCENT)
+             ================================================================= -->
+        <section id="polyrobotik" class="relative overflow-hidden py-20 lg:py-24 border-t border-slate-800/80 bg-[#0d121f]">
+            <div class="absolute inset-0 cad-grid-amber pointer-events-none"></div>
+            <div class="absolute bottom-10 right-1/4 w-[460px] h-[280px] bg-amber-500/10 blur-[130px] rounded-full pointer-events-none"></div>
+
+            <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+                    <!-- Levá část: Interaktivní simulátor kinematiky robotického ramene na Canvasu -->
+                    <div class="lg:col-span-6 order-2 lg:order-1">
+                        <div class="glass-card rounded-2xl border border-amber-500/30 p-3 sm:p-4 shadow-2xl">
+                            <div class="flex flex-wrap items-center justify-between gap-2 px-2 pb-3 mb-3 border-b border-slate-800 text-xs font-mono">
+                                <div class="flex items-center gap-2 text-amber-400">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+                                    <span>POLYROBOTIK // IK_SIMULATOR</span>
+                                </div>
+                                <span id="robotCoords" class="text-slate-100 font-semibold">X: 162 mm | Z: 198 mm</span>
+                            </div>
+
+                            <!-- Canvas simulátoru -->
+                            <div id="robotCanvasContainer" class="relative w-full h-[260px] sm:h-[300px] rounded-xl bg-[#090d16] border border-slate-800/90 overflow-hidden mb-4">
+                                <canvas id="robotCanvas" class="w-full h-full block"></canvas>
+                            </div>
+
+                            <!-- Dva posuvníky pro úhly kloubů (Rameno 1, Rameno 2) -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 px-1">
+                                <div>
+                                    <div class="flex justify-between text-xs font-mono text-slate-300 mb-1.5">
+                                        <span>Rameno 1</span>
+                                        <span id="valArm1" class="text-amber-400 font-semibold">65°</span>
+                                    </div>
+                                    <input id="sliderArm1" type="range" min="15" max="165" value="65" class="robot-slider w-full">
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-xs font-mono text-slate-300 mb-1.5">
+                                        <span>Rameno 2</span>
+                                        <span id="valArm2" class="text-amber-400 font-semibold">-45°</span>
+                                    </div>
+                                    <input id="sliderArm2" type="range" min="-140" max="140" value="-45" class="robot-slider w-full">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pravá část: Popis, klíčové funkce a tlačítka -->
+                    <div class="lg:col-span-6 order-1 lg:order-2 text-center lg:text-left">
+                        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/35 text-xs font-mono font-semibold text-amber-300 uppercase tracking-wide mb-5">
+                            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                            WINDOWS PC &amp; ANDROID • ROBOTIKA &amp; 3D TISK
+                        </div>
+
+                        <h2 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white mb-4">
+                            Poly<span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-orange-500">Robotik</span>
+                        </h2>
+
+                        <p class="text-base sm:text-lg text-slate-300 leading-relaxed mb-6">
+                            Komplexní nástroj pro návrh, 3D tisk a řízení vlastních robotických ramen. Od parametrických STL dílů a planetových převodovek přes inverzní kinematiku až po ovládání přes USB, Bluetooth nebo offline z SD karty.
+                        </p>
+
+                        <!-- Seznam klíčových funkcí -->
+                        <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-left text-sm text-slate-300 mb-8">
+                            <li class="flex items-start gap-2.5 bg-slate-900/70 border border-slate-800 rounded-xl p-3">
+                                <span class="w-1.5 h-1.5 rounded-full bg-amber-400 mt-2 shrink-0"></span>
+                                <span>Parametrické STL generátory dílů a převodovek</span>
+                            </li>
+                            <li class="flex items-start gap-2.5 bg-slate-900/70 border border-slate-800 rounded-xl p-3">
+                                <span class="w-1.5 h-1.5 rounded-full bg-amber-400 mt-2 shrink-0"></span>
+                                <span>Inverzní kinematika a vektorové dráhy</span>
+                            </li>
+                            <li class="flex items-start gap-2.5 bg-slate-900/70 border border-slate-800 rounded-xl p-3">
+                                <span class="w-1.5 h-1.5 rounded-full bg-amber-400 mt-2 shrink-0"></span>
+                                <span>Držáky mikrospínačů (endstopy)</span>
+                            </li>
+                            <li class="flex items-start gap-2.5 bg-slate-900/70 border border-slate-800 rounded-xl p-3">
+                                <span class="w-1.5 h-1.5 rounded-full bg-amber-400 mt-2 shrink-0"></span>
+                                <span>Bezdrátové ovládání přes Bluetooth (Android) i USB (Windows)</span>
+                            </li>
+                            <li class="flex items-start gap-2.5 bg-slate-900/70 border border-slate-800 rounded-xl p-3">
+                                <span class="w-1.5 h-1.5 rounded-full bg-amber-400 mt-2 shrink-0"></span>
+                                <span>Offline režim (Ender 3 LCD / SD karta)</span>
+                            </li>
+                            <li class="flex items-start gap-2.5 bg-slate-900/70 border border-slate-800 rounded-xl p-3">
+                                <span class="w-1.5 h-1.5 rounded-full bg-amber-400 mt-2 shrink-0"></span>
+                                <span>Přímý export firmware pro Arduino Uno a Creality V4.2.2</span>
+                            </li>
+                        </ul>
+
+                        <!-- Dvě tlačítka pro stažení napojená na CONFIG -->
+                        <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-center lg:justify-start gap-3">
+                            <a id="btn-polyrobotik-win" href="#" class="px-5 py-3.5 rounded-xl font-semibold text-slate-950 bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 shadow-lg shadow-amber-500/20 transition-all flex items-center justify-center gap-2.5">
+                                <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M0 3.449L9.75 2.1v9.451H0m10.949-9.602L24 0v11.4H10.949M0 12.6h9.75v9.451L0 20.699M10.949 12.6H24V24l-12.9-1.801"/>
+                                </svg>
+                                <span>Windows PC (Již brzy)</span>
+                            </a>
+
+                            <a id="btn-polyrobotik-android" href="#" class="px-5 py-3.5 rounded-xl font-semibold text-white bg-slate-800/90 hover:bg-slate-700 border border-amber-500/35 hover:border-amber-400 transition-all flex items-center justify-center gap-2.5">
+                                <svg class="w-5 h-5 text-amber-400 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M3.609 1.814L13.792 12 3.61 22.186a1.75 1.75 0 01-.61-1.326V3.14c0-.517.224-.998.609-1.326zm10.89 10.893l2.302 2.302-10.937 6.333 8.635-8.635zm3.199-3.198l2.807 1.626a1 1 0 010 1.73l-2.808 1.626L15.206 12l2.492-2.491zM5.864 2.658L16.8 8.99l-2.302 2.302-8.634-8.634z"/>
+                                </svg>
+                                <span>Google Play / Android (Již brzy)</span>
+                            </a>
+                        </div>
+                    </div>
                 </div>
-                <span class="self-start md:self-auto px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 font-mono text-xs text-amber-300">
-                    Pouze pro Windows
-                </span>
             </div>
+        </section>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div class="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-amber-500/40 transition">
-                    <h3 class="text-lg font-bold text-white flex items-center gap-2.5">
-                        <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
-                        Parametrický STL generátor ramen
-                    </h3>
-                    <p class="mt-2.5 text-sm text-slate-400 leading-relaxed">
-                        Vygeneruj si planetové převodovky, články ramene i držáky koncových mikrospínačů přesně na míru svým krokovým motorům a ložiskům.
-                    </p>
+        <!-- =================================================================
+             4. NÁVODY A DOKUMENTACE (ZÁLOŽKY + AKORDEONY)
+             ================================================================= -->
+        <section id="navody" class="py-20 lg:py-24 border-t border-slate-800/80">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center max-w-2xl mx-auto mb-10">
+                    <span class="inline-block px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-300 text-xs font-mono uppercase tracking-wider mb-3">
+                        Dokumentace krok za krokem
+                    </span>
+                    <h2 class="text-3xl sm:text-4xl font-bold text-white mb-3">Návody a dokumentace</h2>
+                    <p class="text-slate-400 text-sm sm:text-base">Vyberte aplikaci a rozklikněte jednotlivé kapitoly.</p>
                 </div>
 
-                <div class="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-amber-500/40 transition">
-                    <h3 class="text-lg font-bold text-white flex items-center gap-2.5">
-                        <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
-                        Inverzní kinematika &amp; vektorové dráhy
-                    </h3>
-                    <p class="mt-2.5 text-sm text-slate-400 leading-relaxed">
-                        Plynulé plánování pohybu v 3D prostoru, sledování vektorových křivek a přesné polohování koncového efektoru bez ručního počítání úhlů.
-                    </p>
+                <!-- Přepínač záložek -->
+                <div class="flex flex-col sm:flex-row justify-center gap-3 mb-8">
+                    <button id="tabBtnPolyCAD" type="button" onclick="switchGuideTab('polycad')" class="px-6 py-3 rounded-xl font-semibold text-sm transition-all border flex items-center justify-center gap-2 bg-cyan-500/15 border-cyan-400 text-cyan-300 shadow-lg shadow-cyan-500/10">
+                        <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+                        PolyCAD 360
+                    </button>
+                    <button id="tabBtnPolyRobotik" type="button" onclick="switchGuideTab('polyrobotik')" class="px-6 py-3 rounded-xl font-semibold text-sm transition-all border flex items-center justify-center gap-2 bg-slate-900/70 border-slate-700 text-slate-400 hover:text-amber-300 hover:border-amber-500/40">
+                        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        PolyRobotik
+                    </button>
                 </div>
 
-                <div class="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-amber-500/40 transition">
-                    <h3 class="text-lg font-bold text-white flex items-center gap-2.5">
-                        <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
-                        Přímý export firmwaru
-                    </h3>
-                    <p class="mt-2.5 text-sm text-slate-400 leading-relaxed">
-                        Podpora pro oblíbené řídicí desky <span class="font-mono text-amber-300">Arduino Uno</span> (CNC Shield) i repasované desky <span class="font-mono text-amber-300">Creality V4.2.2</span>.
-                    </p>
+                <!-- NÁVODY: POLYCAD 360 (5 položek) -->
+                <div id="guidesPolyCAD" class="space-y-3">
+                    <div class="glass-card border border-slate-800 rounded-2xl overflow-hidden">
+                        <button type="button" class="accordion-btn w-full px-5 py-4 text-left flex items-center justify-between gap-4 hover:bg-slate-800/40 transition-colors" aria-expanded="true">
+                            <div class="flex items-center gap-3">
+                                <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-400 border border-cyan-500/25">01</span>
+                                <span class="font-semibold text-white text-sm sm:text-base">První kroky a ovládání 3D scény</span>
+                            </div>
+                            <svg class="accordion-icon w-5 h-5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div class="accordion-content px-5 pb-5 pt-2 text-sm text-slate-300 space-y-2 border-t border-slate-800/70">
+                            <p>3D scéna využívá maximum displeje se sbalitelnými panely pro nástroje a vlastnosti:</p>
+                            <ul class="list-disc list-inside space-y-1.5 text-slate-400">
+                                <li><strong class="text-slate-200">Rotace:</strong> Tažení jedním prstem (na Windows levým tlačítkem myši).</li>
+                                <li><strong class="text-slate-200">Posun (Pan):</strong> Tažení dvěma prsty (na Windows pravým nebo prostředním tlačítkem).</li>
+                                <li><strong class="text-slate-200">Přiblížení (Zoom):</strong> Gesto roztažení/stažení dvěma prsty (na Windows kolečkem myši).</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="glass-card border border-slate-800 rounded-2xl overflow-hidden">
+                        <button type="button" class="accordion-btn w-full px-5 py-4 text-left flex items-center justify-between gap-4 hover:bg-slate-800/40 transition-colors" aria-expanded="false">
+                            <div class="flex items-center gap-3">
+                                <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-400 border border-cyan-500/25">02</span>
+                                <span class="font-semibold text-white text-sm sm:text-base">Přepínání jednotek (mm / palce) a přesné kóty</span>
+                            </div>
+                            <svg class="accordion-icon w-5 h-5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div class="accordion-content hidden px-5 pb-5 pt-2 text-sm text-slate-300 space-y-2 border-t border-slate-800/70">
+                            <p class="text-slate-400">V horní liště kdykoli přepnete mezi metrickými <span class="font-mono text-cyan-300">mm</span> a imperiálními <span class="font-mono text-cyan-300">palci (in)</span>. Všechny rozměry, pozice X/Y/Z i poloměry lze zadávat přímo číselně s přesností na desetiny milimetru.</p>
+                        </div>
+                    </div>
+
+                    <div class="glass-card border border-slate-800 rounded-2xl overflow-hidden">
+                        <button type="button" class="accordion-btn w-full px-5 py-4 text-left flex items-center justify-between gap-4 hover:bg-slate-800/40 transition-colors" aria-expanded="false">
+                            <div class="flex items-center gap-3">
+                                <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-400 border border-cyan-500/25">03</span>
+                                <span class="font-semibold text-white text-sm sm:text-base">Otvory na válcích a koulích</span>
+                            </div>
+                            <svg class="accordion-icon w-5 h-5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div class="accordion-content hidden px-5 pb-5 pt-2 text-sm text-slate-300 space-y-2 border-t border-slate-800/70">
+                            <p class="text-slate-400">Pro tvorbu montážních či odlehčovacích otvorů na zakřivených plochách vyberte válec nebo kouli, zvolte nástroj pro zakřivené otvory/vzory a nastavte průměr, hloubku a počet opakování po obvodu.</p>
+                        </div>
+                    </div>
+
+                    <div class="glass-card border border-slate-800 rounded-2xl overflow-hidden">
+                        <button type="button" class="accordion-btn w-full px-5 py-4 text-left flex items-center justify-between gap-4 hover:bg-slate-800/40 transition-colors" aria-expanded="false">
+                            <div class="flex items-center gap-3">
+                                <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-400 border border-cyan-500/25">04</span>
+                                <span class="font-semibold text-white text-sm sm:text-base">Planetové převodovky</span>
+                            </div>
+                            <svg class="accordion-icon w-5 h-5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div class="accordion-content hidden px-5 pb-5 pt-2 text-sm text-slate-300 space-y-2 border-t border-slate-800/70">
+                            <p class="text-slate-400">Otevřete generátor převodovek, zadejte modul zubu, počet zubů centrálního kola a satelitů a nastavte tiskovou vůli (pro FDM tiskárny doporučeno <span class="font-mono text-cyan-300">0.2 mm</span>). Aplikace automaticky vygeneruje pasující ozubení i montážní desky.</p>
+                        </div>
+                    </div>
+
+                    <div class="glass-card border border-slate-800 rounded-2xl overflow-hidden">
+                        <button type="button" class="accordion-btn w-full px-5 py-4 text-left flex items-center justify-between gap-4 hover:bg-slate-800/40 transition-colors" aria-expanded="false">
+                            <div class="flex items-center gap-3">
+                                <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-400 border border-cyan-500/25">05</span>
+                                <span class="font-semibold text-white text-sm sm:text-base">Export do STL a STEP pro 3D tisk</span>
+                            </div>
+                            <svg class="accordion-icon w-5 h-5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div class="accordion-content hidden px-5 pb-5 pt-2 text-sm text-slate-300 space-y-2 border-t border-slate-800/70">
+                            <p class="text-slate-400">V menu zvolte <strong class="text-slate-200">Export</strong> a vyberte <strong class="text-slate-200">STL</strong> (připraveno rovnou pro PrusaSlicer, Bambu Studio či Curu) nebo <strong class="text-slate-200">STEP</strong> pro přesný přenos do jiného CAD softwaru. Měřítko v milimetrech je zachováno 1:1.</p>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-amber-500/40 transition">
-                    <h3 class="text-lg font-bold text-white flex items-center gap-2.5">
-                        <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
-                        Offline provoz s LCD a SD kartou
-                    </h3>
-                    <p class="mt-2.5 text-sm text-slate-400 leading-relaxed">
-                        Spouštěj připravené sekvence přímo z SD karty přes displej z tiskárny Ender 3, i když zrovna není připojené PC.
-                    </p>
+                <!-- NÁVODY: POLYROBOTIK (4 položky) -->
+                <div id="guidesPolyRobotik" class="hidden space-y-3">
+                    <div class="glass-card border border-slate-800 rounded-2xl overflow-hidden">
+                        <button type="button" class="accordion-btn w-full px-5 py-4 text-left flex items-center justify-between gap-4 hover:bg-slate-800/40 transition-colors" aria-expanded="true">
+                            <div class="flex items-center gap-3">
+                                <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/25">01</span>
+                                <span class="font-semibold text-white text-sm sm:text-base">Generování 3D dílů a převodovek</span>
+                            </div>
+                            <svg class="accordion-icon w-5 h-5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div class="accordion-content px-5 pb-5 pt-2 text-sm text-slate-300 space-y-2 border-t border-slate-800/70">
+                            <p class="text-slate-400">Nastavte délky ramen, převodové poměry a typ krokových motorů (např. NEMA 17). PolyRobotik vygeneruje kompletní sadu STL souborů včetně planetových převodovek a držáků mikrospínačů. Pro tisk doporučujeme PETG nebo ASA se 4 perimetry.</p>
+                        </div>
+                    </div>
+
+                    <div class="glass-card border border-slate-800 rounded-2xl overflow-hidden">
+                        <button type="button" class="accordion-btn w-full px-5 py-4 text-left flex items-center justify-between gap-4 hover:bg-slate-800/40 transition-colors" aria-expanded="false">
+                            <div class="flex items-center gap-3">
+                                <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/25">02</span>
+                                <span class="font-semibold text-white text-sm sm:text-base">Zapojení elektroniky (Arduino Uno / Creality V4.2.2) a endstopů</span>
+                            </div>
+                            <svg class="accordion-icon w-5 h-5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div class="accordion-content hidden px-5 pb-5 pt-2 text-sm text-slate-300 space-y-2 border-t border-slate-800/70">
+                            <p class="text-slate-400">Připojte krokové motory a koncové mikrospínače (endstopy) k desce <span class="font-mono text-amber-300">Arduino Uno</span> (s CNC shieldem) nebo k tiché desce <span class="font-mono text-amber-300">Creality V4.2.2</span>. Pro bezdrátové řízení z Androidu připojte Bluetooth modul na sériový port desky.</p>
+                        </div>
+                    </div>
+
+                    <div class="glass-card border border-slate-800 rounded-2xl overflow-hidden">
+                        <button type="button" class="accordion-btn w-full px-5 py-4 text-left flex items-center justify-between gap-4 hover:bg-slate-800/40 transition-colors" aria-expanded="false">
+                            <div class="flex items-center gap-3">
+                                <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/25">03</span>
+                                <span class="font-semibold text-white text-sm sm:text-base">Nahrání firmware a připojení (USB / Bluetooth)</span>
+                            </div>
+                            <svg class="accordion-icon w-5 h-5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div class="accordion-content hidden px-5 pb-5 pt-2 text-sm text-slate-300 space-y-2 border-t border-slate-800/70">
+                            <p class="text-slate-400">Vyexportujte předkonfigurovaný firmware přímo z aplikace a nahrajte jej do řídicí desky. Na Windows PC se připojte přes USB (COM port), na Androidu spárujte telefon přes Bluetooth a spusťte proceduru <em>Homing</em>.</p>
+                        </div>
+                    </div>
+
+                    <div class="glass-card border border-slate-800 rounded-2xl overflow-hidden">
+                        <button type="button" class="accordion-btn w-full px-5 py-4 text-left flex items-center justify-between gap-4 hover:bg-slate-800/40 transition-colors" aria-expanded="false">
+                            <div class="flex items-center gap-3">
+                                <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/25">04</span>
+                                <span class="font-semibold text-white text-sm sm:text-base">Inverzní kinematika a offline tisk/provoz přes SD kartu</span>
+                            </div>
+                            <svg class="accordion-icon w-5 h-5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div class="accordion-content hidden px-5 pb-5 pt-2 text-sm text-slate-300 space-y-2 border-t border-slate-800/70">
+                            <p class="text-slate-400">Zadejte cílové souřadnice nebo vektorovou dráhu – inverzní kinematika automaticky přepočítá plynulé pohyby všech kloubů. Hotové sekvence můžete uložit na SD kartu a spouštět zcela offline přes displej Ender 3 LCD.</p>
+                        </div>
+                    </div>
                 </div>
             </div>
-        </div>
-    </section>
+        </section>
 
-    <!-- Sekce Zdarma & Dobrovolná podpora -->
-    <section id="podpora" class="py-16 px-4 sm:px-6 border-t border-slate-800/70">
-        <div class="max-w-5xl mx-auto rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-amber-950/35 border border-amber-500/30 p-8 sm:p-10">
-            <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
-                <div>
-                    <span class="font-mono text-xs uppercase tracking-widest text-amber-400">Zdarma pro všechny</span>
-                    <h2 class="mt-2 text-2xl sm:text-3xl font-bold text-white">Aplikace jsou zdarma. Líbí se ti?</h2>
-                    <p class="mt-3 text-slate-300 text-sm sm:text-base max-w-2xl leading-relaxed">
-                        PolyCAD 360 i PolyRobotik vyvíjím ve volném čase a dávám je k dispozici <strong class="text-white">zcela zdarma bez zamčených funkcí a bez reklam</strong>. Pokud ti ušetřily čas nebo pomohly s projektem, můžeš vývoj dobrovolně podpořit třeba symbolickým příspěvkem na kávu nebo filament.
+        <!-- =================================================================
+             5. DOBROVOLNÁ PODPORA PROJEKTU
+             ================================================================= -->
+        <section id="podpora" class="py-20 lg:py-24 border-t border-slate-800/80 bg-[#0d121f]">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center max-w-3xl mx-auto mb-12">
+                    <span class="inline-block px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 text-xs font-mono uppercase tracking-wider mb-3">
+                        Dobrovolný dar
+                    </span>
+                    <h2 class="text-3xl sm:text-4xl font-bold text-white mb-4">Podpora projektu</h2>
+                    <p class="text-slate-300 leading-relaxed text-sm sm:text-base">
+                        Obě aplikace vyvíjím ve volném čase jako nezávislý projekt. Všechny funkce jsou plně zdarma a bez reklam. Pokud vám pomáhají a chcete podpořit další vývoj nebo přispět na kafe, jakýkoli příspěvek je čistě dobrovolný dar bez protihodnoty.
                     </p>
                 </div>
-                <!-- Odkaz na dobrovolnou podporu (nahraď # svým odkazem, např. Buy Me a Coffee / Ko-fi / PayPal) -->
-                <div class="w-full md:w-auto shrink-0">
-                    <a href="#" target="_blank" rel="noopener" class="inline-flex w-full md:w-auto items-center justify-center gap-2.5 px-7 py-4 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm transition shadow-lg shadow-amber-500/20">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/>
-                        </svg>
-                        Podpořit vývoj
-                    </a>
+
+                <!-- Dvousloupcové rozložení -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                    <!-- Levý sloupec: PayPal + Bankovní účet -->
+                    <div class="lg:col-span-7 glass-card border border-slate-700/70 rounded-2xl p-6 sm:p-7 shadow-2xl flex flex-col justify-between gap-6">
+                        <!-- PayPal tlačítko -->
+                        <div>
+                            <h3 class="text-lg font-bold text-white mb-1.5">Rychlá podpora přes PayPal</h3>
+                            <p class="text-sm text-slate-400 mb-4">Jednorázový dobrovolný dar kartou nebo z PayPal účtu.</p>
+                            <a id="btn-paypal" href="https://paypal.me/Jurajdo" target="_blank" rel="noopener noreferrer" class="w-full px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#0070ba] to-[#005ea6] hover:from-[#007fd4] hover:to-[#006bbd] text-white font-semibold shadow-lg shadow-[#0070ba]/25 transition-all flex items-center justify-center gap-2.5">
+                                <svg class="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M7.076 21.337H2.47a.641.641 0 0 1-.633-.74L4.944.901C5.026.382 5.474 0 5.998 0h7.46c2.57 0 4.578.543 5.69 1.81 1.01 1.15 1.304 2.42 1.012 4.287-.023.143-.047.288-.077.437-.983 5.05-4.349 6.797-8.647 6.797h-2.19c-.524 0-.968.382-1.05.9l-1.12 7.106zm14.146-14.42a3.35 3.35 0 0 0-.607-.541c-.013.076-.026.175-.041.254-.93 4.778-4.005 7.201-9.138 7.201h-2.19a.563.563 0 0 0-.556.479l-1.187 7.527h-.506l-.24 1.516a.56.56 0 0 0 .554.647h3.882c.46 0 .85-.334.922-.788.06-.26.76-4.852.816-5.09a.932.932 0 0 1 .923-.788h.58c3.76 0 6.705-1.528 7.565-5.946.36-1.847.174-3.388-.777-4.471z"/>
+                                </svg>
+                                <span>Podpořit přes PayPal.me/Jurajdo</span>
+                            </a>
+                        </div>
+
+                        <!-- Bankovní údaje -->
+                        <div class="space-y-3 pt-4 border-t border-slate-800">
+                            <h3 class="text-sm font-mono uppercase tracking-wider text-slate-400">Bankovní převod</h3>
+
+                            <div class="bg-slate-900/85 border border-slate-800 rounded-xl p-3.5 flex items-center justify-between gap-3">
+                                <div class="min-w-0">
+                                    <div class="text-[11px] font-mono text-slate-400 uppercase">Číslo účtu</div>
+                                    <div id="displayAccount" class="text-base font-mono font-bold text-white truncate">3133682045/3030</div>
+                                </div>
+                                <button type="button" data-copy="account" class="copy-btn shrink-0 px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 border border-slate-600 hover:border-cyan-400 text-slate-200 transition-all">
+                                    Kopírovat
+                                </button>
+                            </div>
+
+                            <div class="bg-slate-900/85 border border-slate-800 rounded-xl p-3.5 flex items-center justify-between gap-3">
+                                <div class="min-w-0">
+                                    <div class="text-[11px] font-mono text-slate-400 uppercase">IBAN</div>
+                                    <div id="displayIban" class="text-sm sm:text-base font-mono font-semibold text-slate-100 break-all">CZ35 3030 0000 0031 3368 2045</div>
+                                </div>
+                                <button type="button" data-copy="iban" class="copy-btn shrink-0 px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 border border-slate-600 hover:border-cyan-400 text-slate-200 transition-all">
+                                    Kopírovat
+                                </button>
+                            </div>
+
+                            <div class="bg-slate-900/85 border border-slate-800 rounded-xl p-3.5 flex items-center justify-between gap-3">
+                                <div class="min-w-0">
+                                    <div class="text-[11px] font-mono text-slate-400 uppercase">BIC (SWIFT)</div>
+                                    <div id="displayBic" class="text-base font-mono font-semibold text-slate-100">AIRACZPP</div>
+                                </div>
+                                <button type="button" data-copy="bic" class="copy-btn shrink-0 px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 border border-slate-600 hover:border-cyan-400 text-slate-200 transition-all">
+                                    Kopírovat
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pravý sloupec: Dynamická česká QR platba (SPAYD) -->
+                    <div class="lg:col-span-5 glass-card border border-slate-700/70 rounded-2xl p-6 sm:p-7 shadow-2xl flex flex-col items-center justify-between">
+                        <div class="w-full mb-5">
+                            <label for="customAmountInput" class="block text-xs font-mono uppercase tracking-wider text-slate-400 mb-3 text-center">
+                                Česká QR platba (SPAYD)
+                            </label>
+                            <div class="grid grid-cols-3 gap-2 mb-3">
+                                <button type="button" data-amount="50" class="amount-btn py-2.5 px-2 rounded-xl text-sm font-semibold border border-slate-700 bg-slate-900/80 text-slate-300 hover:border-cyan-400 transition-all">50 Kč</button>
+                                <button type="button" data-amount="100" class="amount-btn py-2.5 px-2 rounded-xl text-sm font-semibold border border-cyan-400 bg-cyan-500/20 text-cyan-300 transition-all">100 Kč</button>
+                                <button type="button" data-amount="200" class="amount-btn py-2.5 px-2 rounded-xl text-sm font-semibold border border-slate-700 bg-slate-900/80 text-slate-300 hover:border-cyan-400 transition-all">200 Kč</button>
+                            </div>
+                            <div class="relative">
+                                <input id="customAmountInput" type="number" min="1" step="1" placeholder="Vlastní částka (např. 150)" class="w-full bg-slate-900 border border-slate-700 focus:border-cyan-400 focus:outline-none rounded-xl px-4 py-2.5 text-sm text-white pr-12 transition-colors">
+                                <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-mono font-semibold text-slate-400">Kč</span>
+                            </div>
+                        </div>
+
+                        <!-- Vysokokontrastní bílý rámeček pro bezproblémové skenování bankovními aplikacemi -->
+                        <div class="bg-white p-5 rounded-2xl shadow-xl">
+                            <div id="qrCodeContainer" class="w-[192px] h-[192px] flex items-center justify-center"></div>
+                        </div>
+
+                        <p id="qrAmountLabel" class="text-xs font-mono text-cyan-400 mt-4 text-center">
+                            QR platba připravena na 100 Kč
+                        </p>
+                    </div>
                 </div>
             </div>
-        </div>
-    </section>
+        </section>
 
-    <!-- Patička -->
-    <footer id="kontakt" class="border-t border-slate-800/80 bg-[#060a13] py-12 px-4 sm:px-6">
-        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6">
-            <div class="text-center sm:text-left">
-                <div class="font-bold text-white">Jurajdo <span class="text-slate-500">/</span> <span class="text-cyan-400">PolyCAD 360</span></div>
-                <p class="text-xs text-slate-500 mt-1">Vývoj bezplatných 3D CAD a robotických aplikací pro Windows a Android.</p>
+        <!-- =================================================================
+             6. KONTAKT A PODPORA
+             ================================================================= -->
+        <section id="kontakt" class="py-20 border-t border-slate-800/80">
+            <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="glass-card border border-slate-700/70 rounded-2xl p-6 sm:p-10 shadow-2xl">
+                    <div class="text-center max-w-2xl mx-auto mb-8">
+                        <span class="inline-block px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-cyan-300 text-xs font-mono uppercase tracking-wider mb-3">
+                            Podpora &amp; zpětná vazba
+                        </span>
+                        <h2 class="text-3xl sm:text-4xl font-bold text-white mb-3">Kontakt</h2>
+                        <p class="text-slate-400 text-sm sm:text-base">
+                            Máte dotaz, návrh na novou funkci nebo jste narazili na chybu? Napište mi přímo na e-mail podpory.
+                        </p>
+                    </div>
+
+                    <div class="bg-slate-900/85 border border-cyan-500/30 rounded-2xl p-5 sm:p-6 flex flex-col items-center text-center mb-8">
+                        <div class="text-xs font-mono text-slate-400 uppercase tracking-wider mb-1">E-mail podpory</div>
+                        <a id="displayEmailLink" href="mailto:polycad360@gmail.com" class="text-xl sm:text-2xl font-mono font-bold text-cyan-400 hover:text-cyan-300 transition-colors break-all mb-5">
+                            polycad360@gmail.com
+                        </a>
+                        <div class="flex flex-col sm:flex-row w-full sm:w-auto gap-3">
+                            <a id="btnSendEmail" href="mailto:polycad360@gmail.com" class="px-6 py-3 rounded-xl font-semibold text-sm text-slate-950 bg-gradient-to-r from-cyan-400 to-sky-400 hover:from-cyan-300 hover:to-sky-300 shadow-lg shadow-cyan-500/20 transition-all flex items-center justify-center gap-2">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+                                </svg>
+                                <span>Napsat e-mail</span>
+                            </a>
+                            <button type="button" data-copy="email" class="copy-btn px-6 py-3 rounded-xl font-semibold text-sm text-slate-200 bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 border border-slate-600 hover:border-cyan-400 transition-all flex items-center justify-center gap-2">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                                </svg>
+                                <span>Zkopírovat e-mail</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tip pro hlášení chyb -->
+                    <div class="bg-slate-900/50 border border-slate-800 rounded-xl p-5">
+                        <h3 class="text-sm font-bold text-white mb-2.5 flex items-center gap-2">
+                            <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            Tip: Co uvést při hlášení chyby
+                        </h3>
+                        <ul class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-slate-400">
+                            <li class="bg-slate-900/70 border border-slate-800/80 rounded-lg p-3">
+                                <strong class="text-slate-200 block mb-0.5">1. Zařízení</strong>
+                                Typ telefonu/tabletu (Android) nebo verze Windows PC.
+                            </li>
+                            <li class="bg-slate-900/70 border border-slate-800/80 rounded-lg p-3">
+                                <strong class="text-slate-200 block mb-0.5">2. Verze aplikace</strong>
+                                Název a verze PolyCAD 360 nebo PolyRobotik.
+                            </li>
+                            <li class="bg-slate-900/70 border border-slate-800/80 rounded-lg p-3">
+                                <strong class="text-slate-200 block mb-0.5">3. Krátký popis problému</strong>
+                                Jak k chybě došlo (případně přiložte screenshot).
+                            </li>
+                        </ul>
+                    </div>
+                </div>
             </div>
-            <div class="flex flex-wrap justify-center items-center gap-6 text-sm text-slate-400">
-                <a href="#podpora" class="hover:text-amber-300 transition">Podpořit vývoj</a>
-                <a href="privacy.html" class="hover:text-white transition">Zásady ochrany soukromí</a>
-                <a href="https://github.com/polycad360" target="_blank" rel="noopener" class="hover:text-white transition">GitHub</a>
-                <a href="mailto:polycad360@gmail.com" class="hover:text-cyan-400 transition">Kontakt</a>
+        </section>
+    </main>
+
+    <!-- =====================================================================
+         7. PATIČKA
+         ===================================================================== -->
+    <footer class="border-t border-slate-800/80 bg-[#080b13] py-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-400">
+            <p class="font-medium text-slate-300 text-center sm:text-left">© 2026 Jurajdo • PolyCAD 360 &amp; PolyRobotik</p>
+            <div class="flex flex-wrap items-center justify-center gap-5 text-xs font-medium">
+                <a href="#polycad" class="hover:text-cyan-400 transition-colors">PolyCAD 360</a>
+                <a href="#polyrobotik" class="hover:text-amber-400 transition-colors">PolyRobotik</a>
+                <a href="#navody" class="hover:text-white transition-colors">Návody</a>
+                <a href="#podpora" class="hover:text-cyan-400 transition-colors">Podpora</a>
+                <a href="#kontakt" class="hover:text-white transition-colors">Kontakt</a>
             </div>
-        </div>
-        <div class="max-w-6xl mx-auto mt-8 pt-6 border-t border-slate-800/60 text-center text-xs text-slate-600">
-            &copy; 2026 Jurajdo. Všechna práva vyhrazena.
         </div>
     </footer>
 
+    <!-- =====================================================================
+         JAVASCRIPT
+         ===================================================================== -->
     <script>
-        const menuBtn = document.getElementById('menuBtn');
-        const mobileMenu = document.getElementById('mobileMenu');
+        /* =========================================================================
+           CENTRÁLNÍ KONFIGURACE WEBU
+           ========================================================================= */
+        const CONFIG = {
+            polycadGooglePlayUrl: "https://play.google.com/store/apps/details?id=cz.neubauer.polycad360",
+            polycadMicrosoftStoreUrl: "https://apps.microsoft.com/store/detail/9MVVRLLD3KDB?cid=DevShareMCLPCS",
+            polyrobotikWindowsUrl: "",
+            polyrobotikAndroidUrl: "",
+            paypalUrl: "https://paypal.me/Jurajdo",
+            supportEmail: "polycad360@gmail.com",
+            bankAccount: "3133682045/3030",
+            ibanDisplay: "CZ35 3030 0000 0031 3368 2045",
+            ibanRaw: "CZ3530300000003133682045",
+            bic: "AIRACZPP",
+            qrMessage: "Dar na vyvoj PolyCAD a PolyRobotik"
+        };
 
-        menuBtn.addEventListener('click', () => {
-            mobileMenu.classList.toggle('hidden');
-        });
+        /* =========================================================================
+           TOAST NOTIFIKACE (náhrada za alert)
+           ========================================================================= */
+        let toastTimer = null;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMessage');
+            toastMsg.textContent = message;
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
 
-        mobileMenu.querySelectorAll('a').forEach(link => {
-            link.addEventListener('click', () => {
-                mobileMenu.classList.add('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 2800);
+        }
+
+        /* =========================================================================
+           NAPOJENÍ JEDNOTLIVÝCH TLAČÍTEK A ÚDAJŮ Z CONFIG
+           ========================================================================= */
+        function bindExternalButton(elementId, url) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+
+            if (url && url.trim() !== "") {
+                el.href = url;
+                el.setAttribute('target', '_blank');
+                el.setAttribute('rel', 'noopener noreferrer');
+            } else {
+                el.href = "#";
+                el.removeAttribute('target');
+                el.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    showToast("Připravujeme – odkaz doplníme brzy");
+                });
+            }
+        }
+
+        function initConfig() {
+            // Každé tlačítko má vlastní jednoznačné ID
+            bindExternalButton('btn-polycad-play', CONFIG.polycadGooglePlayUrl);
+            bindExternalButton('btn-polycad-ms', CONFIG.polycadMicrosoftStoreUrl);
+            bindExternalButton('btn-polyrobotik-win', CONFIG.polyrobotikWindowsUrl);
+            bindExternalButton('btn-polyrobotik-android', CONFIG.polyrobotikAndroidUrl);
+            bindExternalButton('btn-paypal', CONFIG.paypalUrl);
+
+            document.getElementById('displayAccount').textContent = CONFIG.bankAccount;
+            document.getElementById('displayIban').textContent = CONFIG.ibanDisplay;
+            document.getElementById('displayBic').textContent = CONFIG.bic;
+
+            const mailtoUrl = `mailto:${CONFIG.supportEmail}`;
+            document.getElementById('displayEmailLink').textContent = CONFIG.supportEmail;
+            document.getElementById('displayEmailLink').href = mailtoUrl;
+            document.getElementById('btnSendEmail').href = mailtoUrl;
+        }
+
+        /* =========================================================================
+           KOPÍROVÁNÍ DO SCHRÁNKY (spolehlivé přes execCommand)
+           ========================================================================= */
+        function copyToClipboard(text, label, buttonEl) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+
+            try {
+                document.execCommand('copy');
+                showToast(`${label} zkopírováno do schránky.`);
+
+                if (buttonEl) {
+                    const originalHtml = buttonEl.innerHTML;
+                    buttonEl.textContent = 'Zkopírováno!';
+                    buttonEl.classList.add('bg-cyan-500', 'text-slate-950', 'border-cyan-400');
+                    buttonEl.classList.remove('bg-slate-800', 'text-slate-200', 'border-slate-600');
+
+                    setTimeout(() => {
+                        buttonEl.innerHTML = originalHtml;
+                        buttonEl.classList.remove('bg-cyan-500', 'text-slate-950', 'border-cyan-400');
+                        buttonEl.classList.add('bg-slate-800', 'text-slate-200', 'border-slate-600');
+                    }, 1800);
+                }
+            } catch (err) {
+                showToast(`Nepodařilo se zkopírovat ${label.toLowerCase()}.`);
+            }
+            document.body.removeChild(textarea);
+        }
+
+        document.querySelectorAll('.copy-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const type = btn.getAttribute('data-copy');
+                if (type === 'account') copyToClipboard(CONFIG.bankAccount, 'Číslo účtu', btn);
+                if (type === 'iban') copyToClipboard(CONFIG.ibanRaw, 'IBAN', btn);
+                if (type === 'bic') copyToClipboard(CONFIG.bic, 'BIC (SWIFT)', btn);
+                if (type === 'email') copyToClipboard(CONFIG.supportEmail, 'E-mail podpory', btn);
             });
         });
+
+        /* =========================================================================
+           MOBILNÍ MENU
+           ========================================================================= */
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+        mobileMenuBtn.addEventListener('click', () => {
+            const isHidden = mobileMenu.classList.toggle('hidden');
+            mobileMenuBtn.setAttribute('aria-expanded', String(!isHidden));
+        });
+        document.querySelectorAll('.mobile-link').forEach(link => {
+            link.addEventListener('click', () => {
+                mobileMenu.classList.add('hidden');
+                mobileMenuBtn.setAttribute('aria-expanded', 'false');
+            });
+        });
+
+        /* =========================================================================
+           ZÁLOŽKY A AKORDEONY V SEKCI NÁVODY
+           ========================================================================= */
+        function switchGuideTab(tabName) {
+            const tabPolyCAD = document.getElementById('guidesPolyCAD');
+            const tabPolyRobotik = document.getElementById('guidesPolyRobotik');
+            const btnPolyCAD = document.getElementById('tabBtnPolyCAD');
+            const btnPolyRobotik = document.getElementById('tabBtnPolyRobotik');
+
+            if (tabName === 'polycad') {
+                tabPolyCAD.classList.remove('hidden');
+                tabPolyRobotik.classList.add('hidden');
+                btnPolyCAD.className = 'px-6 py-3 rounded-xl font-semibold text-sm transition-all border flex items-center justify-center gap-2 bg-cyan-500/15 border-cyan-400 text-cyan-300 shadow-lg shadow-cyan-500/10';
+                btnPolyRobotik.className = 'px-6 py-3 rounded-xl font-semibold text-sm transition-all border flex items-center justify-center gap-2 bg-slate-900/70 border-slate-700 text-slate-400 hover:text-amber-300 hover:border-amber-500/40';
+            } else {
+                tabPolyCAD.classList.add('hidden');
+                tabPolyRobotik.classList.remove('hidden');
+                btnPolyRobotik.className = 'px-6 py-3 rounded-xl font-semibold text-sm transition-all border flex items-center justify-center gap-2 bg-amber-500/15 border-amber-400 text-amber-300 shadow-lg shadow-amber-500/10';
+                btnPolyCAD.className = 'px-6 py-3 rounded-xl font-semibold text-sm transition-all border flex items-center justify-center gap-2 bg-slate-900/70 border-slate-700 text-slate-400 hover:text-cyan-300 hover:border-cyan-500/40';
+            }
+        }
+
+        document.querySelectorAll('.accordion-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const isExpanded = btn.getAttribute('aria-expanded') === 'true';
+                const content = btn.nextElementSibling;
+                btn.setAttribute('aria-expanded', String(!isExpanded));
+                content.classList.toggle('hidden');
+            });
+        });
+
+        /* =========================================================================
+           DYNAMICKÝ ČESKÝ QR KÓD (SPAYD)
+           ========================================================================= */
+        const qrCodeContainer = document.getElementById('qrCodeContainer');
+        const qrAmountLabel = document.getElementById('qrAmountLabel');
+        const amountButtons = document.querySelectorAll('.amount-btn');
+        const customAmountInput = document.getElementById('customAmountInput');
+
+        function updateQRCode(amount) {
+            const numericAmount = parseFloat(amount);
+            let spayd = `SPD*1.0*ACC:${CONFIG.ibanRaw}`;
+
+            if (!isNaN(numericAmount) && numericAmount > 0) {
+                spayd += `*AM:${numericAmount.toFixed(2)}`;
+                qrAmountLabel.textContent = `QR platba připravena na ${numericAmount} Kč`;
+            } else {
+                qrAmountLabel.textContent = 'QR platba připravena (částku zadáte v bance)';
+            }
+
+            spayd += `*CC:CZK*MSG:${CONFIG.qrMessage}`;
+
+            qrCodeContainer.innerHTML = '';
+            try {
+                if (typeof QRCode !== 'undefined') {
+                    new QRCode(qrCodeContainer, {
+                        text: spayd,
+                        width: 192,
+                        height: 192,
+                        colorDark: '#000000',
+                        colorLight: '#ffffff',
+                        correctLevel: QRCode.CorrectLevel.M
+                    });
+                } else {
+                    qrCodeContainer.innerHTML = '<p class="text-xs text-slate-600 text-center p-2">Načítání QR kódu...</p>';
+                }
+            } catch (e) {
+                qrCodeContainer.innerHTML = '<p class="text-xs text-red-600 text-center p-2">Chyba generování QR.</p>';
+            }
+        }
+
+        function setActiveAmountBtn(activeBtn) {
+            amountButtons.forEach(b => {
+                b.classList.remove('border-cyan-400', 'bg-cyan-500/20', 'text-cyan-300');
+                b.classList.add('border-slate-700', 'bg-slate-900/80', 'text-slate-300');
+            });
+            if (activeBtn) {
+                activeBtn.classList.remove('border-slate-700', 'bg-slate-900/80', 'text-slate-300');
+                activeBtn.classList.add('border-cyan-400', 'bg-cyan-500/20', 'text-cyan-300');
+            }
+        }
+
+        amountButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                setActiveAmountBtn(btn);
+                customAmountInput.value = '';
+                updateQRCode(btn.getAttribute('data-amount'));
+            });
+        });
+
+        customAmountInput.addEventListener('input', (e) => {
+            setActiveAmountBtn(null);
+            updateQRCode(e.target.value);
+        });
+
+        /* =========================================================================
+           INTERAKTIVNÍ 3D WIREFRAME MODEL (POLYCAD 360 CANVAS)
+           ========================================================================= */
+        function initCadCanvas() {
+            const canvas = document.getElementById('cadCanvas');
+            const container = document.getElementById('canvasContainer');
+            const ctx = canvas.getContext('2d');
+
+            let width = 0, height = 0;
+            let rotX = 0.45, rotY = 0.65;
+            let isDragging = false;
+            let lastX = 0, lastY = 0;
+
+            function resize() {
+                const dpr = window.devicePixelRatio || 1;
+                width = container.clientWidth;
+                height = container.clientHeight;
+                canvas.width = width * dpr;
+                canvas.height = height * dpr;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+            window.addEventListener('resize', resize);
+            resize();
+
+            const s = 1.05;
+            const cubeVertices = [
+                [-s, -s, -s], [s, -s, -s], [s, s, -s], [-s, s, -s],
+                [-s, -s,  s], [s, -s,  s], [s, s,  s], [-s, s,  s]
+            ];
+            const cubeEdges = [
+                [0,1],[1,2],[2,3],[3,0],
+                [4,5],[5,6],[6,7],[7,4],
+                [0,4],[1,5],[2,6],[3,7]
+            ];
+
+            const gearVertices = [];
+            const gearEdges = [];
+            const teeth = 12;
+            const pointsPerRing = teeth * 2;
+            const rOuter = 0.72, rInner = 0.56, rHole = 0.28, zHalf = 0.32;
+
+            for (let ring = 0; ring < 2; ring++) {
+                const z = ring === 0 ? -zHalf : zHalf;
+                for (let i = 0; i < pointsPerRing; i++) {
+                    const angle = (i / pointsPerRing) * Math.PI * 2;
+                    const r = (i % 2 === 0) ? rOuter : rInner;
+                    gearVertices.push([Math.cos(angle) * r, Math.sin(angle) * r, z]);
+                }
+            }
+            for (let i = 0; i < pointsPerRing; i++) {
+                const next = (i + 1) % pointsPerRing;
+                gearEdges.push([i, next]);
+                gearEdges.push([i + pointsPerRing, next + pointsPerRing]);
+                gearEdges.push([i, i + pointsPerRing]);
+            }
+
+            const holeOffset = gearVertices.length;
+            const holeSegs = 12;
+            for (let ring = 0; ring < 2; ring++) {
+                const z = ring === 0 ? -zHalf : zHalf;
+                for (let i = 0; i < holeSegs; i++) {
+                    const angle = (i / holeSegs) * Math.PI * 2;
+                    gearVertices.push([Math.cos(angle) * rHole, Math.sin(angle) * rHole, z]);
+                }
+            }
+            for (let i = 0; i < holeSegs; i++) {
+                const next = (i + 1) % holeSegs;
+                gearEdges.push([holeOffset + i, holeOffset + next]);
+                gearEdges.push([holeOffset + holeSegs + i, holeOffset + holeSegs + next]);
+                gearEdges.push([holeOffset + i, holeOffset + holeSegs + i]);
+            }
+
+            function project(v) {
+                const [x, y, z] = v;
+                const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+                const x1 = x * cosY - z * sinY;
+                const z1 = x * sinY + z * cosY;
+
+                const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+                const y2 = y * cosX - z1 * sinX;
+                const z2 = y * sinX + z1 * cosX;
+
+                const fov = Math.min(width, height) * 0.95;
+                const scale = fov / (4.2 + z2);
+
+                return {
+                    x: width / 2 + x1 * scale,
+                    y: height / 2 + y2 * scale
+                };
+            }
+
+            canvas.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                lastX = e.clientX;
+                lastY = e.clientY;
+            });
+            window.addEventListener('mouseup', () => isDragging = false);
+            window.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                rotY += (e.clientX - lastX) * 0.008;
+                rotX += (e.clientY - lastY) * 0.008;
+                lastX = e.clientX;
+                lastY = e.clientY;
+            });
+
+            canvas.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    isDragging = true;
+                    lastX = e.touches[0].clientX;
+                    lastY = e.touches[0].clientY;
+                }
+            }, { passive: true });
+            canvas.addEventListener('touchend', () => isDragging = false);
+            canvas.addEventListener('touchmove', (e) => {
+                if (!isDragging || e.touches.length !== 1) return;
+                rotY += (e.touches[0].clientX - lastX) * 0.009;
+                rotX += (e.touches[0].clientY - lastY) * 0.009;
+                lastX = e.touches[0].clientX;
+                lastY = e.touches[0].clientY;
+            }, { passive: true });
+
+            function animate() {
+                ctx.clearRect(0, 0, width, height);
+
+                if (!isDragging) {
+                    rotY += 0.0045;
+                    rotX += 0.0018;
+                }
+
+                const projCube = cubeVertices.map(project);
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.34)';
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                cubeEdges.forEach(([a, b]) => {
+                    ctx.moveTo(projCube[a].x, projCube[a].y);
+                    ctx.lineTo(projCube[b].x, projCube[b].y);
+                });
+                ctx.stroke();
+
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.8)';
+                projCube.forEach(p => {
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, 2.2, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                const projGear = gearVertices.map(project);
+                ctx.strokeStyle = 'rgba(6, 182, 212, 0.9)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                gearEdges.forEach(([a, b]) => {
+                    ctx.moveTo(projGear[a].x, projGear[a].y);
+                    ctx.lineTo(projGear[b].x, projGear[b].y);
+                });
+                ctx.stroke();
+
+                requestAnimationFrame(animate);
+            }
+
+            animate();
+        }
+
+        /* =========================================================================
+           INTERAKTIVNÍ SIMULÁTOR KINEMATIKY ROBOTICKÉHO RAMENE (CANVAS)
+           ========================================================================= */
+        function initRobotSimulator() {
+            const canvas = document.getElementById('robotCanvas');
+            const container = document.getElementById('robotCanvasContainer');
+            const ctx = canvas.getContext('2d');
+
+            const slider1 = document.getElementById('sliderArm1');
+            const slider2 = document.getElementById('sliderArm2');
+            const val1 = document.getElementById('valArm1');
+            const val2 = document.getElementById('valArm2');
+            const coordsEl = document.getElementById('robotCoords');
+
+            let width = 0, height = 0;
+            let targetA1 = parseFloat(slider1.value);
+            let targetA2 = parseFloat(slider2.value);
+            let currentA1 = targetA1;
+            let currentA2 = targetA2;
+
+            function resize() {
+                const dpr = window.devicePixelRatio || 1;
+                width = container.clientWidth;
+                height = container.clientHeight;
+                canvas.width = width * dpr;
+                canvas.height = height * dpr;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+            window.addEventListener('resize', resize);
+            resize();
+
+            slider1.addEventListener('input', () => {
+                targetA1 = parseFloat(slider1.value);
+                val1.textContent = `${targetA1}°`;
+            });
+
+            slider2.addEventListener('input', () => {
+                targetA2 = parseFloat(slider2.value);
+                val2.textContent = `${targetA2}°`;
+            });
+
+            function draw() {
+                // Plynulá interpolace úhlů
+                currentA1 += (targetA1 - currentA1) * 0.16;
+                currentA2 += (targetA2 - currentA2) * 0.16;
+
+                ctx.clearRect(0, 0, width, height);
+
+                // Technická mřížka na pozadí
+                ctx.strokeStyle = 'rgba(245, 158, 11, 0.08)';
+                ctx.lineWidth = 1;
+                const step = 24;
+                for (let x = 0; x < width; x += step) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, 0);
+                    ctx.lineTo(x, height);
+                    ctx.stroke();
+                }
+                for (let y = 0; y < height; y += step) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(width, y);
+                    ctx.stroke();
+                }
+
+                const baseX = width * 0.34;
+                const baseY = height * 0.84;
+                const scale = Math.min(width, height) * 0.34;
+                const L1 = scale * 1.05;
+                const L2 = scale * 0.92;
+
+                const rad1 = (currentA1 * Math.PI) / 180;
+                const rad2 = ((currentA1 + currentA2) * Math.PI) / 180;
+
+                const j1X = baseX + Math.cos(rad1) * L1;
+                const j1Y = baseY - Math.sin(rad1) * L1;
+
+                const endX = j1X + Math.cos(rad2) * L2;
+                const endY = j1Y - Math.sin(rad2) * L2;
+
+                // Pracovní deska
+                ctx.strokeStyle = '#334155';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(16, baseY + 12);
+                ctx.lineTo(width - 16, baseY + 12);
+                ctx.stroke();
+
+                // Pomocné křížové čáry efektoru
+                ctx.save();
+                ctx.setLineDash([4, 4]);
+                ctx.strokeStyle = 'rgba(245, 158, 11, 0.25)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(endX, endY);
+                ctx.lineTo(endX, baseY + 12);
+                ctx.moveTo(16, endY);
+                ctx.lineTo(width - 16, endY);
+                ctx.stroke();
+                ctx.restore();
+
+                // Základna motoru
+                ctx.fillStyle = '#1e293b';
+                ctx.strokeStyle = '#f59e0b';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.roundRect(baseX - 26, baseY - 6, 52, 18, 4);
+                ctx.fill();
+                ctx.stroke();
+
+                // Rameno 1
+                ctx.strokeStyle = '#f59e0b';
+                ctx.lineWidth = 10;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(baseX, baseY);
+                ctx.lineTo(j1X, j1Y);
+                ctx.stroke();
+
+                ctx.strokeStyle = '#0b0f19';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(baseX, baseY);
+                ctx.lineTo(j1X, j1Y);
+                ctx.stroke();
+
+                // Rameno 2
+                ctx.strokeStyle = '#fbbf24';
+                ctx.lineWidth = 8;
+                ctx.beginPath();
+                ctx.moveTo(j1X, j1Y);
+                ctx.lineTo(endX, endY);
+                ctx.stroke();
+
+                ctx.strokeStyle = '#0b0f19';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.moveTo(j1X, j1Y);
+                ctx.lineTo(endX, endY);
+                ctx.stroke();
+
+                // Klouby
+                [
+                    { x: baseX, y: baseY, r: 8, stroke: '#f59e0b' },
+                    { x: j1X, y: j1Y, r: 7, stroke: '#fbbf24' }
+                ].forEach(j => {
+                    ctx.fillStyle = '#0f172a';
+                    ctx.strokeStyle = j.stroke;
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.arc(j.x, j.y, j.r, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                });
+
+                // Koncový efektor
+                ctx.fillStyle = '#06b6d4';
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(endX, endY, 6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Výpočet reálných mm souřadnic (L1 = 150 mm, L2 = 130 mm)
+                const realX = Math.round(Math.cos(rad1) * 150 + Math.cos(rad2) * 130);
+                const realZ = Math.round(Math.sin(rad1) * 150 + Math.sin(rad2) * 130);
+                coordsEl.textContent = `X: ${realX} mm | Z: ${realZ} mm`;
+
+                requestAnimationFrame(draw);
+            }
+
+            draw();
+        }
+
+        /* =========================================================================
+           INICIALIZACE PO NAČTENÍ STRÁNKY
+           ========================================================================= */
+        window.onload = function() {
+            initConfig();
+            updateQRCode(100);
+            initCadCanvas();
+            initRobotSimulator();
+        };
     </script>
 </body>
 </html>
